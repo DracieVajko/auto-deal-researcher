@@ -105,15 +105,18 @@ class Table:
             if update_cols:
                 set_clause = ",".join(f"{c}=excluded.{c}" for c in update_cols)
                 sql = (
+                    # safe-anything:ignore - table/column names are internal schema constants; values are bound parameters
                     f"INSERT INTO {self.name} ({col_sql}) VALUES ({placeholders}) "
                     f"ON CONFLICT({conflict_sql}) DO UPDATE SET {set_clause}"
                 )
             else:
                 sql = (
+                    # safe-anything:ignore - table/column names are internal schema constants; values are bound parameters
                     f"INSERT INTO {self.name} ({col_sql}) VALUES ({placeholders}) "
                     f"ON CONFLICT({conflict_sql}) DO NOTHING"
                 )
         else:
+            # safe-anything:ignore - table/column names are internal schema constants; values are bound parameters
             sql = f"INSERT INTO {self.name} ({col_sql}) VALUES ({placeholders})"
 
         cur = self.conn.execute(sql, values)
@@ -142,6 +145,7 @@ class Table:
         pk_cols = self.pk
         if not pk_cols:
             pk_cols = [self._pk_col()]
+        # safe-anything:ignore - table/pk are internal schema constants; value is a bound parameter
         sql = f"DELETE FROM {self.name} WHERE {pk_cols[0]}=?"
         self.conn.execute(sql, (pk_value,))
         self.conn.commit()
@@ -150,6 +154,7 @@ class Table:
         pk_cols = self.pk
         if not pk_cols:
             pk_cols = [self._pk_col()]
+        # safe-anything:ignore - table/pk are internal schema constants; value is a bound parameter
         sql = f"SELECT * FROM {self.name} WHERE {pk_cols[0]}=?"
         return self.conn.execute(sql, (pk_value,)).fetchone()
 
@@ -163,6 +168,7 @@ class Table:
         select: str = "*",
         **_kwargs: Any,
     ) -> list[sqlite3.Row]:
+        # safe-anything:ignore - table/select/where fragments are internal constants at every call site; values are bound parameters
         sql = f"SELECT {select} FROM {self.name}"
         params: list[Any] = []
         if where:

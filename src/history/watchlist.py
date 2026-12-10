@@ -1,5 +1,6 @@
 """Watchlist management - target price alerts, history tracking, personal watchlist."""
 
+import hashlib
 import json
 import logging
 from dataclasses import dataclass, field
@@ -12,6 +13,15 @@ from src.searcher.adapters.base import Deal
 from src.storage.manager import StorageManager
 
 logger = logging.getLogger(__name__)
+
+
+def _url_hash(url: str) -> str:
+    """Short stable key for a watchlist URL.
+
+    Not a security hash - SHA-256 is used anyway so the key cannot collide
+    the way MD5 can, and 12 hex chars keep the JSON file readable.
+    """
+    return hashlib.sha256(url.encode("utf-8")).hexdigest()[:12]
 
 
 @dataclass
@@ -36,8 +46,7 @@ class WatchlistItem:
     
     def __post_init__(self):
         if not self.url_hash:
-            import hashlib
-            self.url_hash = hashlib.md5(self.url.encode()).hexdigest()[:12]
+            self.url_hash = _url_hash(self.url)
 
 
 class WatchlistStorageError(Exception):
@@ -68,6 +77,9 @@ class WatchlistManager:
             
             for item_data in data.get("items", []):
                 item = WatchlistItem(**item_data)
+                # Re-key on load so entries saved with the old MD5 key migrate
+                # transparently to the SHA-256 key.
+                item.url_hash = _url_hash(item.url)
                 self.items[item.url_hash] = item
         except Exception as e:
             logger.warning(f"Failed to load watchlist: {e}")
@@ -119,8 +131,7 @@ class WatchlistManager:
         alert_threshold_pct: float = 5.0,
     ) -> "WatchlistItem":
         """Add item to watchlist."""
-        import hashlib
-        url_hash = hashlib.md5(url.encode()).hexdigest()[:12]
+        url_hash = _url_hash(url)
         
         if url_hash in self.items:
             # Update existing
@@ -143,7 +154,7 @@ class WatchlistManager:
             condition=condition,
             category=category,
             site_name=site_name or (url.split("/")[2] if "://" in url else ""),
-            url_hash=hashlib.md5(url.encode()).hexdigest()[:12],
+            url_hash=_url_hash(url),
             alert_threshold_pct=alert_threshold_pct,
         )
         self.items[url_hash] = item
@@ -152,8 +163,7 @@ class WatchlistManager:
     
     def remove_item(self, url: str) -> bool:
         """Remove item from watchlist."""
-        import hashlib
-        url_hash = hashlib.md5(url.encode()).hexdigest()[:12]
+        url_hash = _url_hash(url)
         if url_hash in self.items:
             del self.items[url_hash]
             self._save()
@@ -161,9 +171,7 @@ class WatchlistManager:
         return False
     
     def get_item(self, url: str) -> Optional["WatchlistItem"]:
-        import hashlib
-        url_hash = hashlib.md5(url.encode()).hexdigest()[:12]
-        return self.items.get(url_hash)
+        return self.items.get(_url_hash(url))
     
     def get_all(self) -> list["WatchlistItem"]:
         return list(self.items.values())

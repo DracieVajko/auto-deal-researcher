@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import asyncio
+import logging
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
@@ -11,6 +11,8 @@ from src.notifications.base import Alert
 from src.notifications.manager import NotificationManager
 from src.searcher.adapters.base import Deal
 from src.storage.manager import StorageManager
+
+logger = logging.getLogger(__name__)
 
 
 def _effective_price(deal) -> float:
@@ -232,7 +234,7 @@ class AlertRuleEngine:
         self.storage = storage
         self.notification_manager = notification_manager
 
-    def evaluate_rules(self) -> list[Alert]:
+    async def evaluate_rules(self) -> list[Alert]:
         """Evaluate all active active rules and send triggered alerts.
 
         Returns the list of triggered ``Alert`` objects.
@@ -282,13 +284,11 @@ class AlertRuleEngine:
 
             if self.notification_manager is not None:
                 try:
-                    asyncio.run(
-                        self.notification_manager.send_alert(
-                            alert, channels=rule["channels"] or None
-                        )
+                    await self.notification_manager.send_alert(
+                        alert, channels=rule["channels"] or None
                     )
-                except Exception:  # noqa: BLE001, S110 - notification failure must not abort
-                    pass
+                except Exception as exc:  # noqa: BLE001 - notification failure must not abort
+                    logger.warning("Alert delivery failed for %s: %s", url, exc)
 
             # Record trigger time
             self.storage.set_rule_last_triggered(url, now.isoformat())

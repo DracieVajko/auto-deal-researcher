@@ -149,7 +149,7 @@ async def _evaluate_alert_rules(config: AppConfig, storage: StorageManager) -> N
         from src.intelligence.price_tracker import AlertRuleEngine
 
         engine = AlertRuleEngine(storage, build_notification_manager(config))
-        engine.evaluate_rules()
+        await engine.evaluate_rules()
     except (AttributeError, ImportError) as exc:
         logger.warning("Alert rules unavailable: %s", exc)
 

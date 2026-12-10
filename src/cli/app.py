@@ -1322,7 +1322,7 @@ def alert_rule_evaluate():
     from src.intelligence.price_tracker import AlertRuleEngine
 
     engine = AlertRuleEngine(storage, notification_manager)
-    alerts = engine.evaluate_rules()
+    alerts = asyncio.run(engine.evaluate_rules())
     typer.echo(f"Evaluated rules; {len(alerts)} alert(s) triggered.")
 
 

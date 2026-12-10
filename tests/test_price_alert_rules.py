@@ -1,5 +1,6 @@
 """Tests for AlertRuleEngine (price alert thresholds with notification delivery)."""
 
+import asyncio
 from datetime import UTC, datetime
 
 from src.intelligence.price_tracker import AlertRuleEngine
@@ -42,7 +43,7 @@ def test_evaluate_rule_triggers_at_or_below_target(tmp_path):
 
     nm = FakeNotificationManager()
     engine = AlertRuleEngine(s, nm)
-    alerts = engine.evaluate_rules()
+    alerts = asyncio.run(engine.evaluate_rules())
 
     assert len(alerts) == 1
     assert alerts[0].title.startswith("Price alert:")
@@ -60,7 +61,7 @@ def test_evaluate_rule_no_trigger_when_above_target(tmp_path):
 
     nm = FakeNotificationManager()
     engine = AlertRuleEngine(s, nm)
-    alerts = engine.evaluate_rules()
+    alerts = asyncio.run(engine.evaluate_rules())
 
     assert alerts == []
     assert nm.sent == []
@@ -78,7 +79,7 @@ def test_evaluate_rule_uses_effective_price_incl_shipping(tmp_path):
 
     nm = FakeNotificationManager()
     engine = AlertRuleEngine(s, nm)
-    alerts = engine.evaluate_rules()
+    alerts = asyncio.run(engine.evaluate_rules())
 
     assert len(alerts) == 1
     assert alerts[0].metadata["current_price_eur"] == 90.0
@@ -93,7 +94,7 @@ def test_evaluate_rule_no_price_yet_skipped(tmp_path):
 
     nm = FakeNotificationManager()
     engine = AlertRuleEngine(s, nm)
-    alerts = engine.evaluate_rules()
+    alerts = asyncio.run(engine.evaluate_rules())
 
     assert alerts == []
     assert nm.sent == []
@@ -111,7 +112,7 @@ def test_evaluate_rule_cooldown_blocks_retrigger(tmp_path):
     engine = AlertRuleEngine(s, nm)
 
     # First trigger
-    alerts = engine.evaluate_rules()
+    alerts = asyncio.run(engine.evaluate_rules())
     assert len(alerts) == 1
     assert len(nm.sent) == 1
 
@@ -123,7 +124,7 @@ def test_evaluate_rule_cooldown_blocks_retrigger(tmp_path):
     )
 
     # Immediately again -> cooldown blocks
-    alerts = engine.evaluate_rules()
+    alerts = asyncio.run(engine.evaluate_rules())
     assert alerts == []
     assert len(nm.sent) == 1  # no additional send
 
@@ -138,7 +139,7 @@ def test_evaluate_rule_inactive_skipped(tmp_path):
 
     nm = FakeNotificationManager()
     engine = AlertRuleEngine(s, nm)
-    alerts = engine.evaluate_rules()
+    alerts = asyncio.run(engine.evaluate_rules())
 
     assert alerts == []
     assert nm.sent == []
@@ -153,7 +154,7 @@ def test_evaluate_rule_multiple_rules(tmp_path):
 
     nm = FakeNotificationManager()
     engine = AlertRuleEngine(s, nm)
-    alerts = engine.evaluate_rules()
+    alerts = asyncio.run(engine.evaluate_rules())
 
     assert len(alerts) == 1
     assert alerts[0].metadata["url"] == "https://bazos.sk/i/1"

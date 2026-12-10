@@ -4,6 +4,7 @@ Uses Windows toast via PowerShell on Windows, osascript on macOS,
 notify-send on Linux. Falls back to console print when unavailable.
 """
 
+import asyncio
 import logging
 import platform
 import subprocess
@@ -43,17 +44,20 @@ class SystemChannel(NotificationChannel):
                     "[System.Windows.Forms.ToolTipIcon]::Info); "
                     "Start-Sleep -Seconds 6"
                 )
-                result = subprocess.run(
+                result = await asyncio.to_thread(
+                    subprocess.run,
                     ["powershell", "-NoProfile", "-Command", ps],
                     capture_output=True, timeout=15,
                 )
             elif system == "Darwin":
-                result = subprocess.run(
+                result = await asyncio.to_thread(
+                    subprocess.run,
                     ["osascript", "-e", f'display notification "{_sh_escape(message)}" with title "{_sh_escape(title)}"'],
                     capture_output=True, timeout=10,
                 )
             else:
-                result = subprocess.run(
+                result = await asyncio.to_thread(
+                    subprocess.run,
                     ["notify-send", title, message],
                     capture_output=True, timeout=10,
                 )

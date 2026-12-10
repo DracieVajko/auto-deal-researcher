@@ -201,13 +201,18 @@ class LocalModelMonitor:
                 from src.llm.local_coordinator import ensure_lmstudio_model
                 timeout = float(os.environ.get("ADS_LOCAL_LLM_TIMEOUT", "120"))
                 force = self.config.policy == "force"
-                return ensure_lmstudio_model(model_key, timeout=timeout, force=force)
+                # ensure_lmstudio_model polls with sleeps and can wait minutes;
+                # run it off the event loop.
+                return await asyncio.to_thread(
+                    ensure_lmstudio_model, model_key, timeout=timeout, force=force
+                )
             except Exception as exc:
                 logger.warning("Failed to load %s on lmstudio: %s", model_key, exc)
                 return False
         elif backend == "ollama":
             try:
-                subprocess.run(
+                await asyncio.to_thread(
+                    subprocess.run,
                     ["ollama", "run", model_key, "--verbose"],
                     capture_output=True, text=True, timeout=300,
                     input="",  # non-interactive
@@ -230,19 +235,23 @@ class LocalModelMonitor:
         logger.info("Releasing model %s from %s", model_key, backend)
         if backend == "lmstudio":
             try:
-                from src.llm.local_coordinator import LocalBackend
-                backend_obj = LocalBackend("lmstudio", "http://localhost:1234")
-                # Find the loaded model and unload it.
-                st = backend_obj.status()
-                for m in st.loaded_llms:
-                    if m.key.lower() == model_key.strip().lower():
-                        backend_obj.unload(m)
-                        break
+                def _unload() -> None:
+                    from src.llm.local_coordinator import LocalBackend
+                    backend_obj = LocalBackend("lmstudio", "http://localhost:1234")
+                    # Find the loaded model and unload it.
+                    st = backend_obj.status()
+                    for m in st.loaded_llms:
+                        if m.key.lower() == model_key.strip().lower():
+                            backend_obj.unload(m)
+                            break
+                # Sync HTTP calls: keep them off the event loop.
+                await asyncio.to_thread(_unload)
             except Exception as exc:
                 logger.warning("Failed to unload %s: %s", model_key, exc)
         elif backend == "ollama":
             try:
-                subprocess.run(
+                await asyncio.to_thread(
+                    subprocess.run,
                     ["ollama", "stop", model_key],
                     capture_output=True, text=True, timeout=30,
                 )

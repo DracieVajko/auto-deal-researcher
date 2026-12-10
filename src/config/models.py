@@ -141,6 +141,10 @@ class BrowserConfig(BaseModel):
     # Accept self-signed certificates. Off by default; a MITM proxy that
     # re-signs TLS needs this opt-in.
     ignore_https_errors: bool = False
+    # Do not download/decode images when scraping. Text extraction reads image
+    # URLs from the DOM, which still works; this only saves bandwidth, renderer
+    # memory and CPU. Has no effect when attached to an existing browser (CDP).
+    block_images: bool = True
     # Sites that need a manual login on first run (adapter id list).
     login_sites: list[str] = ["facebook"]
 

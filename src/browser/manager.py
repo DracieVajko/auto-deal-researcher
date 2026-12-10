@@ -22,6 +22,15 @@ def _port_from(endpoint: str | None) -> int | None:
     return int(tail) if tail.isdigit() else None
 
 
+def _image_block_arg(browser_config) -> list[str]:
+    """Chromium flag that disables image loading; empty when not requested."""
+    if getattr(browser_config, "block_images", True):
+        # Engine-level switch: images are never fetched or decoded, so it costs
+        # no request interception. DOM attributes such as <img src> stay intact.
+        return ["--blink-settings=imagesEnabled=false"]
+    return []
+
+
 class BrowserManager:
     def __init__(self, config):
         self.config = config
@@ -98,7 +107,7 @@ class BrowserManager:
                 "args": [
                     '--disable-blink-features=AutomationControlled',
                     '--disable-dev-shm-usage',
-                ] + (['--no-sandbox', '--disable-setuid-sandbox'] if browser_config.no_sandbox else []),
+                ] + _image_block_arg(browser_config) + (['--no-sandbox', '--disable-setuid-sandbox'] if browser_config.no_sandbox else []),
             }
             # Point at the chosen real browser instead of bundled Chromium.
             if exe_path:
@@ -120,7 +129,9 @@ class BrowserManager:
             args=[
                 '--disable-blink-features=AutomationControlled',
                 '--disable-dev-shm-usage',
-            ] + _sandbox_args,
+                *_image_block_arg(browser_config),
+                *_sandbox_args,
+            ],
         )
         self._context = await browser.new_context(
             viewport={'width': 1920, 'height': 1080},
@@ -174,41 +185,54 @@ class BrowserManager:
 
     async def _setup_page(self, page):
         """Setup page with cookie consent handling."""
-        # Handle common cookie consent patterns
-        async def handle_cookies():
-            try:
-                # Common cookie consent selectors
-                cookie_selectors = [
-                    'button:has-text("Accept")',
-                    'button:has-text("Accept all")',
-                    'button:has-text("Prijať")',
-                    'button:has-text("Prijať všetko")',
-                    'button:has-text("Souhlasím")',
-                    'button:has-text("Souhlasím se vším")',
-                    'button[id*="accept"]',
-                    'button[class*="accept"]',
-                    'button[data-testid*="accept"]',
-                    '#onetrust-accept-btn-handler',
-                    '.cookie-accept',
-                    '[aria-label*="accept" i]',
-                ]
-                for selector in cookie_selectors:
-                    try:
-                        btn = await page.wait_for_selector(selector, timeout=2000)
-                        if btn and await btn.is_visible():
-                            await btn.click()
-                            logger.info(f"Clicked cookie consent: {selector}")
-                            await asyncio.sleep(0.5)
-                            return True
-                    except PlaywrightError as e:
-                        logger.debug(f"Cookie selector {selector} not matched: {e}")
-                        continue
-            except PlaywrightError as e:
-                logger.debug(f"Cookie handling error: {e}")
-            return False
+        # One combined selector instead of 13 sequential probes with a 2s
+        # timeout each: a single wait costs at most one timeout, not thirteen.
+        cookie_selector = ", ".join(
+            [
+                'button:has-text("Accept")',
+                'button:has-text("Accept all")',
+                'button:has-text("Prijať")',
+                'button:has-text("Prijať všetko")',
+                'button:has-text("Souhlasím")',
+                'button:has-text("Souhlasím se vším")',
+                'button[id*="accept"]',
+                'button[class*="accept"]',
+                'button[data-testid*="accept"]',
+                '#onetrust-accept-btn-handler',
+                '.cookie-accept',
+                '[aria-label*="accept" i]',
+            ]
+        )
+        # A navigation can fire several events and pages navigate repeatedly;
+        # without this guard the handlers stack up and compete.
+        state = {"running": False}
 
-        # Attach handler for navigation
-        page.on("framenavigated", lambda frame: asyncio.create_task(handle_cookies()))
+        async def handle_cookies():
+            if state["running"] or page.is_closed():
+                return
+            state["running"] = True
+            try:
+                btn = await page.wait_for_selector(
+                    cookie_selector, timeout=1500, state="visible"
+                )
+                if btn:
+                    await btn.click(timeout=2000)
+                    logger.info("Clicked cookie consent")
+                    await asyncio.sleep(0.5)
+            except PlaywrightError as e:
+                logger.debug(f"Cookie handling skipped: {e}")
+            finally:
+                state["running"] = False
+
+        # Only main-frame navigations matter; sub-frames do not carry consent UI.
+        page.on(
+            "framenavigated",
+            lambda frame: (
+                asyncio.create_task(handle_cookies())
+                if frame == page.main_frame
+                else None
+            ),
+        )
 
     async def close(self) -> None:
         """Close the browser and Playwright, without killing a CDP-attached browser."""

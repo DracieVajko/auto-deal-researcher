@@ -45,6 +45,10 @@ real levers are browser settings, concurrency and request count - section 3.
 3. **Watchlist URL keys use SHA-256 instead of MD5** (one `_url_hash` helper
    instead of five inline copies). Existing `watchlist.json` entries are
    re-keyed on load, so old data migrates transparently.
+4. **Blocking subprocess work moved off the event loop** (`asyncio.to_thread`)
+   in the model monitor (LM Studio load/unload, `ollama run/stop`) and the
+   system notification channel - these could freeze every concurrent task for
+   seconds to minutes.
 
 ## 4. Recommended next (not done here)
 

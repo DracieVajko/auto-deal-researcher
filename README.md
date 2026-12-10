@@ -25,7 +25,7 @@ cloud APIs (Gemini, Mistral, OpenRouter) when no local model is reachable.
 ## Key features
 
 - **Multi-platform** — Windows, Linux and macOS.
-- **30 registered marketplaces** — profile-driven discovery plus dedicated
+- **33 registered marketplaces** — profile-driven discovery plus dedicated
   adapters for Alza, Bazos, BackMarket, eBay, Facebook Marketplace and more.
 - **Location-aware shop selection** — local shops come first, cross-border
   ones only when they make sense.

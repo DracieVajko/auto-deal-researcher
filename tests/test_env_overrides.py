@@ -15,10 +15,10 @@ def make_client():
 
 def test_lmstudio_endpoint_env_overrides_config(monkeypatch):
     """Regression: LMSTUDIO_ENDPOINT was documented but never read."""
-    monkeypatch.setenv("LMSTUDIO_ENDPOINT", "http://192.168.1.5:1234")
+    monkeypatch.setenv("LMSTUDIO_ENDPOINT", "http://127.0.0.1:1234")
     client = make_client()
     lm, ollama = client.llm_config.local
-    assert lm.endpoint == "http://192.168.1.5:1234"
+    assert lm.endpoint == "http://127.0.0.1:1234"
     assert ollama.endpoint == "http://localhost:11434", "other types untouched"
 
 

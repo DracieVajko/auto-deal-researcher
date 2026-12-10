@@ -209,8 +209,11 @@ async def test_service_watchdog_reschedules(storage, file_dirs):
 async def test_service_skips_disabled_and_not_due(storage, file_dirs):
     _add_job(storage, "j1", prompt="disabled", enabled=False,
              next_run_at="2026-11-09T08:00:00+00:00")
-    _add_job(storage, "j2", prompt="future",
-             next_run_at="2026-12-01T08:00:00+00:00")  # not due
+    # Relative future date: a hardcoded one stops being "not due" once it passes.
+    from datetime import datetime, timedelta, timezone
+
+    future = (datetime.now(timezone.utc) + timedelta(days=365)).isoformat()
+    _add_job(storage, "j2", prompt="future", next_run_at=future)  # not due
 
     def make_searcher():
         return FakeSearcher([], {"current": 0, "peak": 0})

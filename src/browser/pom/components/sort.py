@@ -7,7 +7,7 @@ class Sort(BasePage):
     """Reusable sort control."""
 
     async def apply(self, sort_key: str) -> bool:
-        sels = [f'[data-sort="{sort_key}"]', f'select[name="sort"]']
+        sels = [f'[data-sort="{sort_key}"]', 'select[name="sort"]']
         for sel in sels:
             if await self.safe_click(sel):
                 return True

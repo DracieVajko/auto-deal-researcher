@@ -24,7 +24,7 @@ import asyncio
 import logging
 import subprocess
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 
 logger = logging.getLogger(__name__)
@@ -207,7 +207,7 @@ class LocalModelMonitor:
                 return False
         elif backend == "ollama":
             try:
-                result = subprocess.run(
+                subprocess.run(
                     ["ollama", "run", model_key, "--verbose"],
                     capture_output=True, text=True, timeout=300,
                     input="",  # non-interactive

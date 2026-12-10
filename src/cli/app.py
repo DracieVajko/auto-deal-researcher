@@ -35,8 +35,6 @@ from src.searcher.filters import (
 from src.searcher.playwright_searcher import PlaywrightSearcher
 from src.storage.manager import StorageManager
 from src.cli.search_service import (
-    SearchContext,
-    SearchResult,
     build_context,
     build_notification_manager,
     run_pipeline,
@@ -1100,7 +1098,6 @@ async def find_replacement(
 
     config = _load_config()
     storage = StorageManager(config.storage.db_path)
-    llm = LLMClient(config)
 
     # Interactive wizard mode
     if interactive or not item:

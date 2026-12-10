@@ -15,10 +15,10 @@ def price_history_svg(points: list[tuple[str, float]], title: str = "Price histo
     pad = 30
     xs = [pad + i * (w - 2 * pad) / (len(points) - 1) for i in range(len(points))]
     ys = [h - pad - (p - lo) / (hi - lo) * (h - 2 * pad) for p in prices]
-    poly = " ".join(f"{x:.1f},{y:.1f}" for x, y in zip(xs, ys))
+    poly = " ".join(f"{x:.1f},{y:.1f}" for x, y in zip(xs, ys, strict=True))
     labels = "".join(
         f'<text x="{x:.1f}" y="{h-5}" font-size="9" text-anchor="middle">{lab[:8]}</text>'
-        for x, lab in zip(xs, [p[0] for p in points])
+        for x, lab in zip(xs, [p[0] for p in points], strict=True)
     )
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" '

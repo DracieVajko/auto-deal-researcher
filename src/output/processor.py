@@ -387,7 +387,7 @@ class ResultProcessor:
                     "price_eur": a.deal.price_eur,
                     "effective_price_eur": comparable_price(a.deal),
                     "price_kind": (
-                        (a.deal.price_quote.kind.value if a.deal.price_quote else "unknown")
+                        a.deal.price_quote.kind.value if a.deal.price_quote else "unknown"
                     ),
                     "url": a.deal.url,
                     "reason": a.filter_reason or "Form factor does not match the request",

@@ -129,6 +129,16 @@
 - The deal-analysis prompt now includes the seller's description (up to 600
   characters), so frame size, defects and included parts are judged from the
   listing text instead of the title alone.
+- Scraping no longer downloads images: `browser.block_images` (default on)
+  launches Chromium with image loading disabled at the engine level, so DOM
+  attributes such as `<img src>` stay readable while bandwidth, renderer memory
+  and CPU drop. Has no effect when attached to an existing browser over CDP.
+- Cookie-consent handling now uses one combined selector with a per-page guard
+  instead of probing 13 selectors with 2 s timeouts on every (sub-frame)
+  navigation and stacking competing handlers.
+- `docs/PERFORMANCE_REVIEW.md` documents where time, CPU and RAM actually go,
+  the optimisations applied, the ones still recommended, and what a Rust
+  rewrite would and would not buy.
 
 ### Removed
 - `src/searcher/judge.py`: an unreferenced stub that could not even be
@@ -157,6 +167,12 @@
   20/100 connectivity regardless of the item, so a complete bicycle could
   never score well. Bike specs now feed the spec score and the port row is
   neutral for bikes.
+- Watchlist URL keys now use SHA-256 through one `_url_hash` helper instead of
+  five inline MD5 copies; existing `watchlist.json` entries are re-keyed on
+  load, so old watchlists migrate transparently.
+- The scheduler service test's hardcoded "not due" date had already passed,
+  failing the suite on any run after it; the test now uses a relative future
+  date.
 
 ### Verification
 - Test suite: 538 passed, 11 skipped (live tests skipped by default).
